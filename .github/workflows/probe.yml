@@ -2,11 +2,15 @@ name: probe
 on:
   workflow_dispatch:
 jobs:
-  linux:
-    runs-on: ubuntu-latest
+  mac13:
+    runs-on: macos-13
     steps:
-      - run: echo linux-ok && uname -a
-  mac:
-    runs-on: macos-14
+      - run: sw_vers && xcodebuild -version
+  mac15intel:
+    runs-on: macos-15-intel
     steps:
-      - run: echo mac-ok && sw_vers
+      - run: sw_vers && xcodebuild -version
+  mac14:
+    runs-on: macos-14-x64
+    steps:
+      - run: sw_vers && xcodebuild -version
