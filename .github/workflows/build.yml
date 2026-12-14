@@ -1,0 +1,54 @@
+name: build-dylib
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-path
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Build DshGoAudioFix.dylib
+        run: |
+          set -euo pipefail
+          SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
+          mkdir -p out
+          xcrun --sdk iphoneos clang \
+            -arch arm64 \
+            -miphoneos-version-min=15.0 \
+            -isysroot "$SDK" \
+            -dynamiclib \
+            -fobjc-arc \
+            -O2 \
+            -install_name @rpath/DshGoAudioFix.dylib \
+            -framework Foundation \
+            -framework AVFoundation \
+            -o out/DshGoAudioFix.dylib \
+            src/Tweak.m
+          lipo -info out/DshGoAudioFix.dylib
+          otool -L out/DshGoAudioFix.dylib
+          size out/DshGoAudioFix.dylib
+
+      - name: Ad-hoc sign (best effort)
+        run: |
+          brew install ldid >/dev/null 2>&1 || true
+          if command -v ldid >/dev/null 2>&1; then
+            ldid -S out/DshGoAudioFix.dylib && echo "ldid signed"
+          else
+            codesign -f -s - out/DshGoAudioFix.dylib || true
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DshGoAudioFix-dylib
+          path: out/DshGoAudioFix.dylib
+          if-no-files-found: error
